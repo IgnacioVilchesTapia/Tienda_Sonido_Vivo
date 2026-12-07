@@ -2,6 +2,9 @@
 
 Tienda online de instrumentos musicales para la asignatura DSY1104 Desarrollo Fullstack II (Duoc UC), caso Forma B.
 
+- **Repositorio Frontend (este repo):** https://github.com/IgnacioVilchesTapia/Tienda_Sonido_Vivo
+- **Repositorio Backend:** https://github.com/OscarInaipil/Tienda_Sonido_Vivo_Backend
+
 La tienda tiene la parte del cliente (catálogo, carrito, checkout, blog, registro e inicio de sesión) y el panel de administración (productos, categorías, usuarios, órdenes, reportes y perfil).
 
 ## Integrantes
@@ -46,7 +49,7 @@ npm run test:karma:ci
 
 ## Backend y despliegue
 
-La tienda se conecta al backend en Spring Boot (rama `backend` de este repo) por la API REST en `/api/v1`:
+La tienda se conecta al backend en Spring Boot ([Tienda_Sonido_Vivo_Backend](https://github.com/OscarInaipil/Tienda_Sonido_Vivo_Backend)) por la API REST en `/api/v1`:
 
 - Productos, categorías, usuarios y órdenes vienen de MySQL a través de la API. Si el backend no responde, el catálogo muestra un aviso y usa los datos guardados en el navegador.
 - El inicio de sesión pide un token JWT al backend. `api.js` lo agrega en cada petición y, si vence, lo renueva con el refresh token.
@@ -57,7 +60,7 @@ La tienda se conecta al backend en Spring Boot (rama `backend` de este repo) por
 Para levantarlo:
 
 - En desarrollo: levantar el backend en `localhost:8080` y `npm run dev`; Vite reenvía `/api` al backend.
-- En AWS: el `Dockerfile` compila la app y la sirve con nginx (`nginx.conf`), que reenvía `/api` y Swagger al contenedor del backend. Los pasos están en el README de la rama `backend`.
+- En AWS (2 EC2 + 1 VPC): el `Dockerfile` compila la app y la sirve con nginx (`nginx.conf`) en la instancia `EC2-Frontend` (puerto `80`), reenviando `/api`, `/swagger-ui` y `/v3/api-docs` por la red privada de la VPC a `EC2-Backend` (puerto `8080`, restringido por Security Group). Los pasos del backend están en el README del repositorio `Tienda_Sonido_Vivo_Backend`.
 
 ## Carpetas
 
