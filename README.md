@@ -47,20 +47,20 @@ Para correrlas una sola vez y sin abrir la ventana de Chrome:
 npm run test:karma:ci
 ```
 
-## Backend y despliegue
+## Backend y microservicios
 
-La tienda se conecta al backend en Spring Boot ([Tienda_Sonido_Vivo_Backend](https://github.com/OscarInaipil/Tienda_Sonido_Vivo_Backend)) por la API REST en `/api/v1`:
+La tienda se conecta a la arquitectura de microservicios del backend ([Tienda_Sonido_Vivo_Backend](https://github.com/OscarInaipil/Tienda_Sonido_Vivo_Backend)) a través del `api-gateway` en el puerto `8080`, que enruta las peticiones hacia `ms-auth` (`8081`), `ms-catalogo` (`8082`) y `ms-ventas` (`8083`) registrados en `eureka-server` (`8761`):
 
-- Productos, categorías, usuarios y órdenes vienen de MySQL a través de la API. Si el backend no responde, el catálogo muestra un aviso y usa los datos guardados en el navegador.
-- El inicio de sesión pide un token JWT al backend. `api.js` lo agrega en cada petición y, si vence, lo renueva con el refresh token.
+- Productos, categorías, usuarios y órdenes vienen de MySQL (`tienda_auth`, `tienda_catalogo`, `tienda_ventas`) a través de la API. Si el backend no responde, el catálogo muestra un aviso y usa los datos guardados en el navegador.
+- El inicio de sesión pide un token JWT a `ms-auth` vía `/api/v1/auth/login`. `api.js` lo agrega en cada petición y, si vence, lo renueva con el refresh token.
 - La sesión se guarda en el navegador (`AuthContext`), así que sigue activa al recargar la página.
-- El checkout manda solo los códigos y las cantidades a `POST /api/v1/boletas`; el backend calcula precios, cupón, despacho y descuenta el stock.
-- Cada rol ve solo lo suyo: el administrador entra a todo el panel, el vendedor solo a productos y órdenes (sin editar) y el cliente solo a la tienda.
+- El checkout manda solo los códigos y las cantidades a `POST /api/v1/boletas` (`ms-ventas`); el backend calcula precios, cupón, despacho y descuenta el stock en `ms-catalogo`.
+- Cada rol ve solo lo suyo: el administrador entra a todo el panel, el vendedor solo a productos (incluido stock crítico) y órdenes (sin editar) y el cliente solo a la tienda.
 
 Para levantarlo:
 
-- En desarrollo: levantar el backend en `localhost:8080` y `npm run dev`; Vite reenvía `/api` al backend.
-- En AWS (2 EC2 + 1 VPC): el `Dockerfile` compila la app y la sirve con nginx (`nginx.conf`) en la instancia `EC2-Frontend` (puerto `80`), reenviando `/api`, `/swagger-ui` y `/v3/api-docs` por la red privada de la VPC a `EC2-Backend` (puerto `8080`, restringido por Security Group). Los pasos del backend están en el README del repositorio `Tienda_Sonido_Vivo_Backend`.
+- **En desarrollo:** levantar el backend con su `api-gateway` en `http://localhost:8080` (desde el repositorio `Tienda_Sonido_Vivo_Backend`, ejecutando los servicios con `.\mvnw.cmd` o con `docker compose -f deploy/docker-compose.yml up -d --build`) y luego ejecutar `npm run dev` en este repositorio; Vite reenvía `/api` al gateway en `localhost:8080`.
+- **Con Docker Compose completo (backend + frontend):** desde el repositorio `Tienda_Sonido_Vivo_Backend`, ejecutar `docker compose -f deploy/docker-compose.yml --profile frontend up -d --build` para levantar MySQL 8.4, Eureka (`8761`), los microservicios, el API Gateway (`8080`) y el frontend servido por nginx en `http://localhost` (puerto `80`), con Swagger UI unificado en `http://localhost:8080/swagger-ui.html`.
 
 ## Carpetas
 
@@ -79,7 +79,7 @@ Las pruebas están al lado del archivo que prueban y terminan en `.spec.js` o `.
 
 ## Para probar
 
-Usuarios que crea el backend al partir:
+Usuarios que crea `ms-auth` al partir:
 
 | Rol | Correo | Contraseña |
 | --- | --- | --- |
