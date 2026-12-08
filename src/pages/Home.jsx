@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCatalogo } from '../hooks/useCatalogo';
 import { BLOGS } from '../data/datos';
+import { calcularPrecioFinal } from '../utils/precio';
 
 export default function Home() {
   const { productos, categorias } = useCatalogo();
@@ -106,7 +107,16 @@ export default function Home() {
                     <h6 className="card-title fw-bold mb-1">{prod.nombre}</h6>
                     <p className="text-muted small mb-2">{prod.marca} {prod.modelo}</p>
                     <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                      <span className="fw-bold text-primary fs-5">${prod.precio.toLocaleString('es-CL')}</span>
+                      <div>
+                        {Number(prod.descuento) > 0 && (
+                          <span className="text-decoration-line-through text-muted small me-1">
+                            ${prod.precio.toLocaleString('es-CL')}
+                          </span>
+                        )}
+                        <span className={`fw-bold fs-5 ${Number(prod.descuento) > 0 ? 'text-danger' : 'text-primary'}`}>
+                          ${calcularPrecioFinal(prod).toLocaleString('es-CL')}
+                        </span>
+                      </div>
                       <Link to={`/producto/${prod.codigo}`} className="btn btn-sm btn-outline-primary">
                         Ver Ficha
                       </Link>

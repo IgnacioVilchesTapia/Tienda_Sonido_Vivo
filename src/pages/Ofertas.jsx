@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { listarOfertas } from '../services/productoService';
 import { obtenerProductos, OFERTAS } from '../data/datos';
 import { useCart } from '../context/CartContext';
+import { calcularPrecioFinal } from '../utils/precio';
 
 export default function Ofertas() {
   const { agregarAlCarrito } = useCart();
@@ -15,14 +16,16 @@ export default function Ofertas() {
     listarOfertas()
       .then((datos) => {
         if (datos && datos.length > 0) {
-          const formateados = datos.map((p) => {
-            const desc = p.descuento || 10;
-            const precioOferta = Math.round((p.precio - (p.precio * desc) / 100) / 10) * 10;
-            return { ...p, descuento: desc, precioOferta };
-          });
+          const formateados = datos
+            .filter((p) => Number(p.descuento) > 0)
+            .map((p) => ({
+              ...p,
+              descuento: Number(p.descuento),
+              precioOferta: calcularPrecioFinal(p)
+            }));
           setOfertas(formateados);
         } else {
-          cargarLocales();
+          setOfertas([]);
         }
       })
       .catch(() => {
@@ -35,15 +38,15 @@ export default function Ofertas() {
       const fallbacks = OFERTAS.map((o) => {
         const p = prods.find((item) => item.codigo === o.codigo);
         if (!p) return null;
-        const precioOferta = Math.round((p.precio - (p.precio * o.descuento) / 100) / 10) * 10;
-        return { ...p, descuento: o.descuento, precioOferta };
+        const conDesc = { ...p, descuento: o.descuento };
+        return { ...conDesc, precioOferta: calcularPrecioFinal(conDesc) };
       }).filter(Boolean);
       setOfertas(fallbacks);
     }
   }, []);
 
   const agregar = (p) => {
-    const res = agregarAlCarrito({ ...p, precio: p.precioOferta }, 1);
+    const res = agregarAlCarrito(p, 1);
     setTipo(res.ok ? 'success' : 'danger');
     setMensaje(res.mensaje);
     setTimeout(() => setMensaje(''), 3000);

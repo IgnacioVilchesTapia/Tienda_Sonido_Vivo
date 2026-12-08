@@ -2,28 +2,27 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import SoloRol from '../../components/SoloRol';
 import { listarCriticos } from '../../services/productoService';
-import { obtenerProductos as obtenerProductosLocales } from '../../data/datos';
+import { mensajeDeError } from '../../services/api';
 
 export default function AdminCriticos() {
   const [criticos, setCriticos] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let cancelado = false;
     async function cargar() {
       setCargando(true);
+      setError('');
       try {
         const datos = await listarCriticos();
         if (!cancelado) {
           const ordenados = [...datos].sort((a, b) => a.stock - b.stock);
           setCriticos(ordenados);
         }
-      } catch {
+      } catch (err) {
         if (!cancelado) {
-          const locales = obtenerProductosLocales()
-            .filter((p) => p.stock <= p.stockCritico)
-            .sort((a, b) => a.stock - b.stock);
-          setCriticos(locales);
+          setError(mensajeDeError(err));
         }
       } finally {
         if (!cancelado) {
@@ -49,6 +48,8 @@ export default function AdminCriticos() {
 
       {cargando ? (
         <div className="text-center py-5 text-muted">Cargando productos con stock crítico...</div>
+      ) : error ? (
+        <div className="alert alert-danger">{error}</div>
       ) : criticos.length === 0 ? (
         <div className="alert alert-success">No hay productos en stock crítico.</div>
       ) : (

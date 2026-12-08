@@ -4,6 +4,7 @@ import { obtenerProductos, obtenerCategorias } from '../data/datos';
 import { useCart } from '../context/CartContext';
 import { useFetch } from '../hooks/useFetch';
 import { API_URL } from '../services/config';
+import { calcularPrecioFinal } from '../utils/precio';
 
 export default function Productos() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -45,8 +46,8 @@ export default function Productos() {
 
       return coincideBusqueda && coincideCategoria;
     }).sort((a, b) => {
-      if (orden === 'precio-asc') return a.precio - b.precio;
-      if (orden === 'precio-desc') return b.precio - a.precio;
+      if (orden === 'precio-asc') return calcularPrecioFinal(a) - calcularPrecioFinal(b);
+      if (orden === 'precio-desc') return calcularPrecioFinal(b) - calcularPrecioFinal(a);
       if (orden === 'nombre') return a.nombre.localeCompare(b.nombre);
       return 0;
     });
@@ -162,7 +163,12 @@ export default function Productos() {
         )}
       </div>
 
-      {productosFiltrados.length === 0 ? (
+      {cargando && productosFiltrados.length === 0 ? (
+        <div className="text-center py-5 my-4 text-muted">
+          <span className="spinner-border text-warning mb-3" role="status"></span>
+          <p className="mb-0">Cargando productos...</p>
+        </div>
+      ) : productosFiltrados.length === 0 ? (
         <div className="text-center py-5 my-4 bg-white rounded-3 shadow-sm border">
           <i className="bi bi-search display-1 text-muted opacity-50 mb-3"></i>
           <h3 className="fw-bold">No se encontraron productos</h3>
@@ -214,9 +220,16 @@ export default function Productos() {
 
                   <div className="mt-auto pt-3 border-top">
                     <div className="d-flex justify-content-between align-items-baseline mb-2">
-                      <span className="fs-5 fw-bold text-dark">
-                        ${prod.precio.toLocaleString('es-CL')}
-                      </span>
+                      <div>
+                        {Number(prod.descuento) > 0 && (
+                          <span className="text-decoration-line-through text-muted small me-2">
+                            ${prod.precio.toLocaleString('es-CL')}
+                          </span>
+                        )}
+                        <span className={`fs-5 fw-bold ${Number(prod.descuento) > 0 ? 'text-danger' : 'text-dark'}`}>
+                          ${calcularPrecioFinal(prod).toLocaleString('es-CL')}
+                        </span>
+                      </div>
                       <span className="small text-muted">IVA inc.</span>
                     </div>
 

@@ -40,11 +40,12 @@ export default function AdminUsuarios() {
   };
 
   const filtrados = usuarios.filter((u) => {
+    const termino = filtro.toLowerCase();
     const coincideTexto =
-      u.nombre.toLowerCase().includes(filtro.toLowerCase()) ||
-      u.apellidos.toLowerCase().includes(filtro.toLowerCase()) ||
-      u.run.includes(filtro) ||
-      u.correo.toLowerCase().includes(filtro.toLowerCase());
+      (u.nombre || '').toLowerCase().includes(termino) ||
+      (u.apellidos || '').toLowerCase().includes(termino) ||
+      (u.run || '').includes(filtro) ||
+      (u.correo || '').toLowerCase().includes(termino);
     const coincidePerfil = perfilFiltro ? u.rol === perfilFiltro : true;
     return coincideTexto && coincidePerfil;
   });

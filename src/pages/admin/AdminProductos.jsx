@@ -4,19 +4,14 @@ import SoloRol from '../../components/SoloRol';
 import { listarProductos, crearProducto, eliminarProducto } from '../../services/productoService';
 import { listarCategorias } from '../../services/categoriaService';
 import { mensajeDeError } from '../../services/api';
-import { obtenerProductos as obtenerProductosLocales, obtenerCategorias as obtenerCategoriasLocales } from '../../data/datos';
 
 async function obtenerDatosAdmin() {
-  try {
-    const [prods, cats] = await Promise.all([
-      listarProductos(),
-      listarCategorias()
-    ]);
-    const nombresCats = cats.map((c) => (typeof c === 'string' ? c : c.nombre));
-    return { productos: prods, categorias: nombresCats };
-  } catch {
-    return { productos: obtenerProductosLocales(), categorias: obtenerCategoriasLocales() };
-  }
+  const [prods, cats] = await Promise.all([
+    listarProductos(),
+    listarCategorias()
+  ]);
+  const nombresCats = cats.map((c) => (typeof c === 'string' ? c : c.nombre));
+  return { productos: prods, categorias: nombresCats };
 }
 
 export default function AdminProductos() {
@@ -38,20 +33,29 @@ export default function AdminProductos() {
     descripcion: ''
   });
   const [mensaje, setMensaje] = useState(null);
+  const [errorCarga, setErrorCarga] = useState('');
+  const [errorModal, setErrorModal] = useState('');
 
   useEffect(() => {
     let activo = true;
 
-    obtenerDatosAdmin().then((datos) => {
-      if (activo) {
-        setProductos(datos.productos);
-        setCategorias(datos.categorias);
-        if (datos.categorias.length > 0) {
-          setNuevo((prev) => ({ ...prev, categoria: datos.categorias[0] }));
+    obtenerDatosAdmin()
+      .then((datos) => {
+        if (activo) {
+          setProductos(datos.productos);
+          setCategorias(datos.categorias);
+          if (datos.categorias.length > 0) {
+            setNuevo((prev) => ({ ...prev, categoria: datos.categorias[0] }));
+          }
+          setCargando(false);
         }
-        setCargando(false);
-      }
-    });
+      })
+      .catch((err) => {
+        if (activo) {
+          setErrorCarga(mensajeDeError(err));
+          setCargando(false);
+        }
+      });
 
     return () => {
       activo = false;
@@ -59,10 +63,11 @@ export default function AdminProductos() {
   }, []);
 
   const filtrados = productos.filter((p) => {
+    const termino = filtro.toLowerCase();
     const coincideTexto =
-      p.nombre.toLowerCase().includes(filtro.toLowerCase()) ||
-      p.codigo.toLowerCase().includes(filtro.toLowerCase()) ||
-      p.marca.toLowerCase().includes(filtro.toLowerCase());
+      (p.nombre || '').toLowerCase().includes(termino) ||
+      (p.codigo || '').toLowerCase().includes(termino) ||
+      (p.marca || '').toLowerCase().includes(termino);
     const coincideCat = categoriaFiltro ? p.categoria === categoriaFiltro : true;
     return coincideTexto && coincideCat;
   });
@@ -87,12 +92,30 @@ export default function AdminProductos() {
 
   const handleGuardarNuevo = async (e) => {
     e.preventDefault();
-    if (!nuevo.codigo || !nuevo.nombre || !nuevo.precio || !nuevo.stock) {
+    setErrorModal('');
+    if (!nuevo.codigo || !nuevo.nombre || nuevo.precio === '' || nuevo.stock === '') {
       alert('Por favor completa todos los campos requeridos.');
       return;
     }
 
-    if (productos.some((p) => p.codigo.toUpperCase() === nuevo.codigo.toUpperCase())) {
+    if (Number(nuevo.precio) <= 0) {
+      alert('El precio debe ser mayor a 0.');
+      return;
+    }
+
+    if (Number(nuevo.stock) < 0) {
+      alert('El stock no puede ser negativo.');
+      return;
+    }
+
+    const stockCriticoParsed = parseInt(nuevo.stockCritico, 10);
+    const stockCriticoFinal = Number.isNaN(stockCriticoParsed) ? 3 : stockCriticoParsed;
+    if (stockCriticoFinal < 0) {
+      alert('El stock crítico no puede ser negativo.');
+      return;
+    }
+
+    if (productos.some((p) => (p.codigo || '').toUpperCase() === nuevo.codigo.toUpperCase())) {
       alert(`El código ${nuevo.codigo.toUpperCase()} ya existe en el catálogo.`);
       return;
     }
@@ -105,7 +128,7 @@ export default function AdminProductos() {
       categoria: nuevo.categoria || categorias[0],
       precio: parseInt(nuevo.precio, 10),
       stock: parseInt(nuevo.stock, 10),
-      stockCritico: parseInt(nuevo.stockCritico, 10) || 3,
+      stockCritico: stockCriticoFinal,
       descuento: 0,
       descripcion: nuevo.descripcion || 'Instrumento musical revisado por el taller de Sonido Vivo.',
       imagen: imagenCategoria(nuevo.categoria)
@@ -115,6 +138,7 @@ export default function AdminProductos() {
       const creado = await crearProducto(prodAgregado);
       setProductos((prev) => [creado, ...prev]);
       setMostrarModal(false);
+      setErrorModal('');
       setNuevo({
         codigo: '',
         nombre: '',
@@ -127,10 +151,9 @@ export default function AdminProductos() {
         descripcion: ''
       });
       setMensaje({ tipo: 'success', texto: `Producto ${prodAgregado.codigo} creado con éxito.` });
-    } catch (err) {
-      setMensaje({ tipo: 'danger', texto: mensajeDeError(err) });
-    } finally {
       setTimeout(() => setMensaje(null), 3500);
+    } catch (err) {
+      setErrorModal(mensajeDeError(err));
     }
   };
 
@@ -162,6 +185,8 @@ export default function AdminProductos() {
           <button type="button" className="btn-close" onClick={() => setMensaje(null)}></button>
         </div>
       )}
+
+      {errorCarga && <div className="alert alert-danger">{errorCarga}</div>}
 
       <div className="card shadow-sm p-3 mb-4 bg-white border-0">
         <div className="row g-3">
@@ -259,6 +284,7 @@ export default function AdminProductos() {
               </div>
               <form onSubmit={handleGuardarNuevo}>
                 <div className="modal-body p-4">
+                  {errorModal && <div className="alert alert-danger">{errorModal}</div>}
                   <div className="row g-3">
                     <div className="col-md-4">
                       <label className="form-label small fw-semibold">Código *</label>
@@ -319,7 +345,7 @@ export default function AdminProductos() {
                       <input
                         type="number"
                         className="form-control"
-                        min="0"
+                        min="1"
                         required
                         placeholder="199990"
                         value={nuevo.precio}
@@ -343,7 +369,7 @@ export default function AdminProductos() {
                       <input
                         type="number"
                         className="form-control"
-                        min="1"
+                        min="0"
                         placeholder="3"
                         value={nuevo.stockCritico}
                         onChange={(e) => setNuevo({ ...nuevo, stockCritico: e.target.value })}

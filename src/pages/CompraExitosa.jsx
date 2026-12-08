@@ -74,13 +74,13 @@ export default function CompraExitosa() {
               </tr>
               </thead>
               <tbody>
-              {boleta.detalles.map((d) => (
+              {(boleta.detalles || []).map((d) => (
                   <tr key={d.codigo}>
                     <td>{d.codigo}</td>
                     <td>{d.nombre}</td>
-                    <td>${d.precioUnitario.toLocaleString('es-CL')}</td>
+                    <td>${(d.precioUnitario || 0).toLocaleString('es-CL')}</td>
                     <td>{d.cantidad}</td>
-                    <td>${d.subtotal.toLocaleString('es-CL')}</td>
+                    <td>${(d.subtotal || 0).toLocaleString('es-CL')}</td>
                   </tr>
               ))}
               </tbody>

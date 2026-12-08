@@ -146,13 +146,13 @@ export default function AdminBoleta() {
               </tr>
               </thead>
               <tbody>
-              {boleta.detalles.map((d) => (
+              {(boleta.detalles || []).map((d) => (
                   <tr key={d.codigo}>
                     <td>{d.codigo}</td>
                     <td>{d.nombre}</td>
-                    <td className="text-end">${d.precioUnitario.toLocaleString('es-CL')}</td>
+                    <td className="text-end">${(d.precioUnitario || 0).toLocaleString('es-CL')}</td>
                     <td className="text-center">{d.cantidad}</td>
-                    <td className="text-end">${d.subtotal.toLocaleString('es-CL')}</td>
+                    <td className="text-end">${(d.subtotal || 0).toLocaleString('es-CL')}</td>
                   </tr>
               ))}
               </tbody>

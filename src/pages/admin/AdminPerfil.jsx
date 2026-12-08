@@ -104,7 +104,7 @@ export default function AdminPerfil() {
               className="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold fs-3"
               style={{ width: 80, height: 80 }}
             >
-              {admin.nombre.charAt(0)}{admin.apellidos.charAt(0)}
+              {(admin.nombre || '').charAt(0)}{(admin.apellidos || '').charAt(0)}
             </div>
             <h5 className="fw-bold mb-0">{admin.nombre} {admin.apellidos}</h5>
             <p className="text-muted small">{admin.correo}</p>

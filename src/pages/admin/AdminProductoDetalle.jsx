@@ -4,7 +4,6 @@ import SoloRol from '../../components/SoloRol';
 import { obtenerProducto, actualizarProducto } from '../../services/productoService';
 import { listarCategorias } from '../../services/categoriaService';
 import { mensajeDeError } from '../../services/api';
-import { obtenerProductoPorCodigo, obtenerCategorias } from '../../data/datos';
 
 export default function AdminProductoDetalle() {
   const { codigo } = useParams();
@@ -24,17 +23,10 @@ export default function AdminProductoDetalle() {
       .then(([prod, cats]) => {
         setProducto(prod);
         setForm({ ...prod });
-        setCategorias(cats.map((c) => (typeof c === 'string' ? c : c.nombre)));
+        setCategorias(cats.map((c) => (typeof c === 'string' ? { id: null, nombre: c } : c)));
       })
       .catch((err) => {
-        const local = obtenerProductoPorCodigo(codigo);
-        if (local) {
-          setProducto(local);
-          setForm({ ...local });
-          setCategorias(obtenerCategorias());
-        } else {
-          setErrorCarga(mensajeDeError(err));
-        }
+        setErrorCarga(mensajeDeError(err));
       })
       .finally(() => setCargando(false));
   }, [codigo]);
@@ -54,7 +46,13 @@ export default function AdminProductoDetalle() {
   }
 
   const cambiar = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    if (name === 'categoria') {
+      const catElegida = categorias.find((c) => c.nombre === value);
+      setForm({ ...form, categoria: value, categoriaId: catElegida ? catElegida.id : null });
+      return;
+    }
+    setForm({ ...form, [name]: value });
   };
 
   const guardar = async (e) => {
@@ -63,16 +61,29 @@ export default function AdminProductoDetalle() {
       alert('El nombre, precio y stock son obligatorios');
       return;
     }
-    if (Number(form.precio) < 0 || Number(form.stock) < 0) {
-      alert('El precio y el stock no pueden ser negativos');
+    if (Number(form.precio) <= 0) {
+      alert('El precio debe ser mayor a 0');
+      return;
+    }
+    if (Number(form.stock) < 0) {
+      alert('El stock no puede ser negativo');
       return;
     }
 
+    const stockCriticoParsed = parseInt(form.stockCritico, 10);
+    const stockCriticoFinal = Number.isNaN(stockCriticoParsed) ? 3 : stockCriticoParsed;
+    if (stockCriticoFinal < 0) {
+      alert('El stock crítico no puede ser negativo');
+      return;
+    }
+
+    const catElegida = categorias.find((c) => c.nombre === form.categoria);
     const actualizado = {
       ...form,
+      categoriaId: catElegida ? catElegida.id : null,
       precio: parseInt(form.precio, 10),
       stock: parseInt(form.stock, 10),
-      stockCritico: parseInt(form.stockCritico, 10) || 3
+      stockCritico: stockCriticoFinal
     };
 
     try {
@@ -176,13 +187,13 @@ export default function AdminProductoDetalle() {
               <label className="form-label small fw-semibold">Categoría</label>
               <select name="categoria" className="form-select" value={form.categoria} onChange={cambiar}>
                 {categorias.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat.id ?? cat.nombre} value={cat.nombre}>{cat.nombre}</option>
                 ))}
               </select>
             </div>
             <div className="col-md-4">
               <label className="form-label small fw-semibold">Precio ($ CLP)</label>
-              <input type="number" name="precio" className="form-control" value={form.precio} onChange={cambiar} min="0" required />
+              <input type="number" name="precio" className="form-control" value={form.precio} onChange={cambiar} min="1" required />
             </div>
             <div className="col-md-4">
               <label className="form-label small fw-semibold">Stock Actual</label>
@@ -190,7 +201,7 @@ export default function AdminProductoDetalle() {
             </div>
             <div className="col-md-4">
               <label className="form-label small fw-semibold">Stock Crítico</label>
-              <input type="number" name="stockCritico" className="form-control" value={form.stockCritico} onChange={cambiar} min="1" required />
+              <input type="number" name="stockCritico" className="form-control" value={form.stockCritico} onChange={cambiar} min="0" required />
             </div>
             <div className="col-12">
               <label className="form-label small fw-semibold">Descripción Técnica</label>

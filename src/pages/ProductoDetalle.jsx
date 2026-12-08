@@ -4,9 +4,14 @@ import { obtenerProductoPorCodigo, obtenerProductosRelacionados } from '../data/
 import { useCart } from '../context/CartContext';
 import { useFetch } from '../hooks/useFetch';
 import { API_URL } from '../services/config';
+import { calcularPrecioFinal } from '../utils/precio';
 
 export default function ProductoDetalle() {
   const { codigo } = useParams();
+  return <ProductoDetalleContenido key={codigo} codigo={codigo} />;
+}
+
+function ProductoDetalleContenido({ codigo }) {
 
   const { data: productoApi, loading: cargando, error: errorApi } = useFetch(`${API_URL}/productos/${encodeURIComponent(codigo)}`);
   const producto = productoApi ?? (errorApi ? obtenerProductoPorCodigo(codigo) : null);
@@ -22,15 +27,8 @@ export default function ProductoDetalle() {
   }
   const [cantidad, setCantidad] = useState(1);
   const [feedback, setFeedback] = useState(null);
-  const [codigoVisto, setCodigoVisto] = useState(codigo);
 
   const { agregarAlCarrito } = useCart();
-
-  if (codigoVisto !== codigo) {
-    setCodigoVisto(codigo);
-    setCantidad(1);
-    setFeedback(null);
-  }
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -118,9 +116,17 @@ export default function ProductoDetalle() {
             <h1 className="h2 fw-bold mb-1">{producto.nombre}</h1>
             <p className="text-muted fs-5 mb-3">{producto.marca} • Modelo {producto.modelo}</p>
 
-            <div className="bg-light p-3 rounded-3 mb-3 d-flex align-items-baseline gap-2">
-              <span className="display-6 fw-bold text-dark">
-                ${producto.precio.toLocaleString('es-CL')}
+            <div className="bg-light p-3 rounded-3 mb-3 d-flex flex-wrap align-items-baseline gap-2">
+              {Number(producto.descuento) > 0 && (
+                <>
+                  <span className="text-decoration-line-through text-muted fs-5">
+                    ${producto.precio.toLocaleString('es-CL')}
+                  </span>
+                  <span className="badge bg-danger">-{producto.descuento}%</span>
+                </>
+              )}
+              <span className={`display-6 fw-bold ${Number(producto.descuento) > 0 ? 'text-danger' : 'text-dark'}`}>
+                ${calcularPrecioFinal(producto).toLocaleString('es-CL')}
               </span>
               <span className="text-muted small">IVA incluido</span>
             </div>
@@ -223,7 +229,7 @@ export default function ProductoDetalle() {
                     </h6>
                     <p className="text-muted small mb-2">{rel.marca}</p>
                     <div className="mt-auto d-flex justify-content-between align-items-center">
-                      <span className="fw-bold text-dark small">${rel.precio.toLocaleString('es-CL')}</span>
+                      <span className="fw-bold text-dark small">${calcularPrecioFinal(rel).toLocaleString('es-CL')}</span>
                       <Link to={`/producto/${rel.codigo}`} className="btn btn-sm btn-outline-primary py-0 px-2">
                         Ver
                       </Link>

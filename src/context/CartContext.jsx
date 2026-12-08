@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { calcularPrecioFinal } from '../utils/precio';
 
 const CartContext = createContext();
 
@@ -66,12 +67,14 @@ export function CartProvider({ children }) {
       };
     }
 
+    const precioFinal = calcularPrecioFinal(producto);
+
     if (existente) {
       setItems(items.map((it) =>
-        it.codigo === producto.codigo ? { ...it, cantidad: nuevaCantidad } : it
+        it.codigo === producto.codigo ? { ...it, precio: precioFinal, cantidad: nuevaCantidad } : it
       ));
     } else {
-      setItems([...items, { ...producto, cantidad }]);
+      setItems([...items, { ...producto, precio: precioFinal, cantidad }]);
     }
 
     return {

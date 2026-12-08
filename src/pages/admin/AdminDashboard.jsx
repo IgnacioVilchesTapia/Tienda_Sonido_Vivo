@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { obtenerProductos as obtenerProductosLocales } from '../../data/datos';
 import { useAuth } from '../../context/AuthContext';
 import { listarUsuarios } from '../../services/usuarioService';
 import { listarProductos, listarCriticos } from '../../services/productoService';
+import { mensajeDeError } from '../../services/api';
 
 const secciones = [
   { ruta: '/admin/ordenes', icono: 'bi-receipt', titulo: 'Órdenes', texto: 'Compras y boletas', roles: ['ADMIN', 'VENDEDOR'] },
@@ -22,6 +22,7 @@ export default function AdminDashboard() {
   const [productos, setProductos] = useState([]);
   const [criticos, setCriticos] = useState([]);
   const [totalUsuarios, setTotalUsuarios] = useState(null);
+  const [errorCarga, setErrorCarga] = useState('');
 
   useEffect(() => {
     let cancelado = false;
@@ -35,11 +36,9 @@ export default function AdminDashboard() {
           setProductos(prods);
           setCriticos(crits);
         }
-      } catch {
+      } catch (err) {
         if (!cancelado) {
-          const locales = obtenerProductosLocales();
-          setProductos(locales);
-          setCriticos(locales.filter((p) => p.stock <= p.stockCritico));
+          setErrorCarga(mensajeDeError(err));
         }
       }
     }
@@ -71,6 +70,8 @@ export default function AdminDashboard() {
           </span>
         )}
       </div>
+
+      {errorCarga && <div className="alert alert-danger">{errorCarga}</div>}
 
       {esAdmin && (
         <>

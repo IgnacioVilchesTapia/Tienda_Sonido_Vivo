@@ -1,55 +1,23 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { obtenerReporte } from '../../services/reporteService';
-import { obtenerProductos, obtenerCategorias, obtenerOrdenes } from '../../data/datos';
+import { mensajeDeError } from '../../services/api';
 
 export default function AdminReportes() {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let cancelado = false;
     async function cargar() {
       setCargando(true);
+      setError('');
       try {
         const res = await obtenerReporte();
         if (!cancelado) setDatos(res);
-      } catch {
-        if (!cancelado) {
-          const prods = obtenerProductos();
-          const pagadas = obtenerOrdenes().filter((o) => o.estado === 'Pagada');
-          let totalVentas = 0;
-          pagadas.forEach((o) => { totalVentas += o.total; });
-          const promedio = pagadas.length > 0 ? Math.round(totalVentas / pagadas.length) : 0;
-          const ventasCategoria = {};
-          const vendidos = {};
-          pagadas.forEach((o) => {
-            o.items.forEach((it) => {
-              const prod = prods.find((p) => p.codigo === it.codigo);
-              const cat = prod ? prod.categoria : 'Otros';
-              ventasCategoria[cat] = (ventasCategoria[cat] || 0) + it.precio * it.cantidad;
-              vendidos[it.nombre] = (vendidos[it.nombre] || 0) + it.cantidad;
-            });
-          });
-          const topProductos = Object.keys(vendidos)
-            .map((nombre) => ({ nombre, cantidad: vendidos[nombre] }))
-            .sort((a, b) => b.cantidad - a.cantidad)
-            .slice(0, 5);
-          const inventario = obtenerCategorias().map((cat) => {
-            const deCat = prods.filter((p) => p.categoria === cat);
-            let unidades = 0, valor = 0;
-            deCat.forEach((p) => { unidades += p.stock; valor += p.stock * p.precio; });
-            return { cat, productos: deCat.length, unidades, valor };
-          });
-          setDatos({
-            totalVentas,
-            comprasPagadas: pagadas.length,
-            ticketPromedio: promedio,
-            ventasPorCategoria: ventasCategoria,
-            masVendidos: topProductos,
-            inventario
-          });
-        }
+      } catch (err) {
+        if (!cancelado) setError(mensajeDeError(err));
       } finally {
         if (!cancelado) setCargando(false);
       }
@@ -60,6 +28,23 @@ export default function AdminReportes() {
 
   if (cargando) {
     return <div className="container my-5 text-center text-muted">Cargando reportes...</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="container my-5">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h1 className="h2 fw-bold mb-1">Reportes</h1>
+            <p className="text-muted mb-0">Resumen de ventas e inventario</p>
+          </div>
+          <Link to="/admin/dashboard" className="btn btn-outline-secondary">
+            <i className="bi bi-arrow-left me-1"></i> Dashboard
+          </Link>
+        </div>
+        <div className="alert alert-danger">{error}</div>
+      </div>
+    );
   }
 
   const totalVentas = datos?.totalVentas || 0;

@@ -31,6 +31,9 @@ export function mensajeDeError(error) {
   if (error.response && error.response.data && error.response.data.mensaje) {
     return error.response.data.mensaje;
   }
+  if (error.response && error.response.status === 503) {
+    return 'Servicio temporalmente no disponible. Intenta de nuevo en unos momentos.';
+  }
   if (error.response) {
     return 'El servidor respondió con un error (' + error.response.status + ').';
   }

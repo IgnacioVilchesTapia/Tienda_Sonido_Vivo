@@ -2,21 +2,6 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { listarCategorias, crearCategoria, actualizarCategoria, eliminarCategoria } from '../../services/categoriaService';
 import { mensajeDeError } from '../../services/api';
-import { obtenerCategorias as obtenerCategoriasLocales, obtenerProductos } from '../../data/datos';
-
-async function obtenerCategoriasAdmin() {
-  try {
-    return await listarCategorias();
-  } catch {
-    const locales = obtenerCategoriasLocales();
-    const prods = obtenerProductos();
-    return locales.map((nom, idx) => ({
-      id: idx + 1,
-      nombre: nom,
-      cantidadProductos: prods.filter((p) => p.categoria === nom).length
-    }));
-  }
-}
 
 export default function AdminCategorias() {
   const [categorias, setCategorias] = useState([]);
@@ -24,17 +9,25 @@ export default function AdminCategorias() {
   const [editandoId, setEditandoId] = useState(null);
   const [nombreEditado, setNombreEditado] = useState('');
   const [mensaje, setMensaje] = useState(null);
+  const [errorCarga, setErrorCarga] = useState('');
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
     let activo = true;
 
-    obtenerCategoriasAdmin().then((datos) => {
-      if (activo) {
-        setCategorias(datos);
-        setCargando(false);
-      }
-    });
+    listarCategorias()
+      .then((datos) => {
+        if (activo) {
+          setCategorias(datos);
+          setCargando(false);
+        }
+      })
+      .catch((err) => {
+        if (activo) {
+          setErrorCarga(mensajeDeError(err));
+          setCargando(false);
+        }
+      });
 
     return () => {
       activo = false;
@@ -42,8 +35,13 @@ export default function AdminCategorias() {
   }, []);
 
   const cargar = async () => {
-    const datos = await obtenerCategoriasAdmin();
-    setCategorias(datos);
+    try {
+      const datos = await listarCategorias();
+      setCategorias(datos);
+      setErrorCarga('');
+    } catch (err) {
+      setErrorCarga(mensajeDeError(err));
+    }
   };
 
   const agregar = async (e) => {
@@ -121,6 +119,8 @@ export default function AdminCategorias() {
           <button type="button" className="btn-close" onClick={() => setMensaje(null)}></button>
         </div>
       )}
+
+      {errorCarga && <div className="alert alert-danger">{errorCarga}</div>}
 
       <div className="row g-4">
         <div className="col-lg-4">
